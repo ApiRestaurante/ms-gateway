@@ -1,3 +1,6 @@
+
+//telemetría
+import './telemetry-bootstrap'; // primera línea de src/main.ts
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';

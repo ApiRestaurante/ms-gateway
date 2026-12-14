@@ -16,10 +16,15 @@ exports.UsuariosController = void 0;
 const common_1 = require("@nestjs/common");
 const microservices_1 = require("@nestjs/microservices");
 const contracts_1 = require("@apirestaurante/contracts");
+const rpc_tracing_1 = require("../../observability/rpc-tracing");
 let UsuariosController = class UsuariosController {
     usuariosClient;
     constructor(usuariosClient) {
         this.usuariosClient = usuariosClient;
+    }
+    load() {
+        console.log('ms-gateway: seed users');
+        return this.usuariosClient.send({ cmd: contracts_1.MS_USUARIOS.PATTERNS.Seed.LOAD }, {});
     }
     findAll() {
         console.log('ms-gateway: list users');
@@ -29,12 +34,25 @@ let UsuariosController = class UsuariosController {
         console.log('ms-gateway: get user detail for username:', username);
         return this.usuariosClient.send({ cmd: contracts_1.MS_USUARIOS.PATTERNS.Usuario.OBTENER }, { username }); //envia
     }
-    crearUsuario(createusuarioDto) {
-        console.log("GW - crearUsuario: ", createusuarioDto);
-        return this.usuariosClient.send({ cmd: contracts_1.MS_USUARIOS.PATTERNS.Usuario.CREAR }, createusuarioDto);
+    // @Post()
+    // crearUsuario(@Body() createusuarioDto: CreateUsuarioDto) {
+    //   console.log("GW - crearUsuario: ", createusuarioDto)
+    //   return this.usuariosClient.send({ cmd: MS_USUARIOS.PATTERNS.Usuario.CREAR }, createusuarioDto)
+    // }
+    async create(dto) {
+        const cmd = contracts_1.MS_USUARIOS.PATTERNS.Usuario.CREAR.cmd;
+        console.log(cmd);
+        const usuarioDB = await (0, rpc_tracing_1.enviarRpc)(this.usuariosClient, cmd, dto);
+        return usuarioDB;
     }
 };
 exports.UsuariosController = UsuariosController;
+__decorate([
+    (0, common_1.Get)('seed'),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", void 0)
+], UsuariosController.prototype, "load", null);
 __decorate([
     (0, common_1.Get)(),
     __metadata("design:type", Function),
@@ -53,8 +71,8 @@ __decorate([
     __param(0, (0, common_1.Body)()),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [contracts_1.CreateUsuarioDto]),
-    __metadata("design:returntype", void 0)
-], UsuariosController.prototype, "crearUsuario", null);
+    __metadata("design:returntype", Promise)
+], UsuariosController.prototype, "create", null);
 exports.UsuariosController = UsuariosController = __decorate([
     (0, common_1.Controller)('usuarios'),
     __param(0, (0, common_1.Inject)(contracts_1.MS_USUARIOS.NAME)),

@@ -14,6 +14,7 @@ import {
   CreateUsuarioDto,
   MS_USUARIOS
 } from '@apirestaurante/contracts';
+import { enviarRpc } from '../../observability/rpc-tracing';
 
 
 
@@ -24,7 +25,11 @@ export class UsuariosController {
     private readonly usuariosClient: ClientProxy,
   ) {}
 
-
+  @Get('seed')
+  load(){
+    console.log('ms-gateway: seed users');
+    return this.usuariosClient.send({cmd: MS_USUARIOS.PATTERNS.Seed.LOAD}, {})
+  }
   @Get()
   findAll(): any {
     console.log('ms-gateway: list users');
@@ -36,12 +41,21 @@ export class UsuariosController {
     console.log('ms-gateway: get user detail for username:', username);
     return this.usuariosClient.send({ cmd: MS_USUARIOS.PATTERNS.Usuario.OBTENER } , { username }); //envia
   }
+  // @Post()
+  // crearUsuario(@Body() createusuarioDto: CreateUsuarioDto) {
+  //   console.log("GW - crearUsuario: ", createusuarioDto)
+  //   return this.usuariosClient.send({ cmd: MS_USUARIOS.PATTERNS.Usuario.CREAR }, createusuarioDto)
+  // }
+
   @Post()
-  crearUsuario(@Body() createusuarioDto: CreateUsuarioDto) {
-    console.log("GW - crearUsuario: ", createusuarioDto)
-    return this.usuariosClient.send({ cmd: MS_USUARIOS.PATTERNS.Usuario.CREAR }, createusuarioDto)
+  async create(@Body() dto: CreateUsuarioDto) {
+    const cmd = MS_USUARIOS.PATTERNS.Usuario.CREAR.cmd;
+    console.log(cmd)
+    const usuarioDB = await enviarRpc<CreateUsuarioDto, unknown>(
+            this.usuariosClient,
+            cmd,
+            dto,
+        );
+    return usuarioDB;
   }
-
-
-
 }

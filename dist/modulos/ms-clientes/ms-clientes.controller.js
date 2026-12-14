@@ -16,6 +16,7 @@ exports.MsClientesController = void 0;
 const contracts_1 = require("@apirestaurante/contracts");
 const common_1 = require("@nestjs/common");
 const microservices_1 = require("@nestjs/microservices");
+const rpc_tracing_1 = require("../../observability/rpc-tracing");
 let MsClientesController = class MsClientesController {
     clientesClient;
     constructor(clientesClient) {
@@ -23,7 +24,10 @@ let MsClientesController = class MsClientesController {
     }
     findAll() {
         console.log('ms-gateway: listado de clientes');
-        return this.clientesClient.send({ cmd: contracts_1.MS_CLIENTES.PATTERNS.Cliente.LISTAR }, {}); //envia
+        // return this.clientesClient.send({cmd:MS_CLIENTES.PATTERNS.Cliente.LISTAR}, {}); //envia
+        const cmd = contracts_1.MS_CLIENTES.PATTERNS.Cliente.LISTAR.cmd;
+        console.log(cmd);
+        return (0, rpc_tracing_1.enviarRpc)(this.clientesClient, cmd, null);
     }
     findUser(nif) {
         console.log('ms-gateway: get user detail for nif:', nif);

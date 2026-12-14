@@ -1,0 +1,26 @@
+// telemetry.cjs
+
+const { NodeSDK } = require('@opentelemetry/sdk-node');
+const { OTLPTraceExporter } =
+    require('@opentelemetry/exporter-trace-otlp-http');
+const { HttpInstrumentation } =
+    require('@opentelemetry/instrumentation-http');
+const sdk = new NodeSDK({
+  serviceName: process.env.OTEL_SERVICE_NAME || require('./package.json').name,
+  traceExporter: new OTLPTraceExporter({
+    url: process.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
+      || 'http://127.0.0.1:14318/v1/traces',
+  }),
+  instrumentations: [new HttpInstrumentation()],
+});
+sdk.start();
+
+let stopping = false;
+
+async function stop() {
+if (stopping) return;
+    stopping = true;
+    try { await sdk.shutdown(); } finally { process.exit(); }
+}
+process.once('SIGTERM', stop);
+process.once('SIGINT', stop);

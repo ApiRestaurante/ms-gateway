@@ -1,0 +1,38 @@
+
+import { context, propagation, ROOT_CONTEXT, SpanKind,
+    SpanStatusCode, trace, type Context, type Span } from '@opentelemetry/api';
+import type { ClientProxy } from '@nestjs/microservices';
+import { firstValueFrom } from 'rxjs';
+
+export type Meta = Record<string, string>;
+const tracer = trace.getTracer('apirestaurante.rpc');
+
+function run<T>(name: string, kind: SpanKind, parent: Context,
+                work: (span: Span) => T | Promise<T>): Promise<T> {
+    return tracer.startActiveSpan(name, { kind }, parent, async span => {
+    try {
+        return await work(span);
+    } catch (error) {
+        span.setStatus({ code: SpanStatusCode.ERROR });
+        span.addEvent('rpc.error', {
+            'error.ty   pe': error instanceof Error ? error.name : 'RpcError',
+        });
+      throw error;
+    } finally {
+        span.end();
+    }
+    });
+}
+export function sendRpc<T, R>(client: ClientProxy, cmd: string, data: T) {
+    return run('send ' + cmd, SpanKind.CLIENT, context.active(), span => {
+        const meta: Meta = {};
+        propagation.inject(context.active(), meta);
+        span.addEvent('rpc.send', { 'rpc.method': cmd });
+        return firstValueFrom(client.send<R>({ cmd }, { meta, data }));
+    });
+}
+export function receiveRpc<R>(cmd: string, meta: Meta,
+                                handle: (span: Span) => R | Promise<R>) {
+    const parent = propagation.extract(ROOT_CONTEXT, meta ?? {});
+    return run('handle ' + cmd, SpanKind.SERVER, parent, handle);
+}
